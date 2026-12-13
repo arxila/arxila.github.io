@@ -118,10 +118,22 @@ def see_also_item(repo):
     )
 
 
-def go_import_meta(path, repo):
+def go_module(value):
+    """A [go] value: a repository name, or a table with "repo" and, for a module in
+    a folder of the repository, "subdir". Returns (repo, subdir or "")."""
+    if isinstance(value, str):
+        return value, ""
+    if isinstance(value, dict):
+        return value.get("repo"), value.get("subdir", "")
+    return None, ""
+
+
+def go_import_meta(path, repo, subdir):
+    # The fourth field, the module's folder in the repository, is read by Go 1.25 and later.
+    folder = f" {html.escape(subdir, quote=True)}" if subdir else ""
     return (
         f'<meta name="go-import" content="{DOMAIN}/{html.escape(path, quote=True)} '
-        f'git https://github.com/{ORG}/{html.escape(repo, quote=True)}">'
+        f'git https://github.com/{ORG}/{html.escape(repo, quote=True)}{folder}">'
     )
 
 
@@ -131,11 +143,14 @@ RESERVED = {"index.html", "404.html", "CNAME", ".nojekyll"}
 
 def check_go_modules(go_modules):
     """Fails if a module path is malformed or would clash with a site file."""
-    for path, repo in go_modules.items():
+    for path, value in go_modules.items():
         if not GO_PATH_RE.fullmatch(path):
             sys.exit(f"error: invalid Go module path 'arxila.io/{path}' in projects.toml")
+        repo, subdir = go_module(value)
         if not isinstance(repo, str) or not repo:
             sys.exit(f"error: Go module '{path}' has no repository in projects.toml")
+        if not isinstance(subdir, str) or (subdir and not GO_PATH_RE.fullmatch(subdir)):
+            sys.exit(f"error: invalid folder (subdir) of Go module '{path}' in projects.toml")
         if path.split("/")[0] in RESERVED or (ROOT / "site" / path).exists():
             sys.exit(
                 f"error: Go module path 'arxila.io/{path}' clashes with a file or "
@@ -218,15 +233,17 @@ def main():
     # One page per Go module. Deeper import paths (e.g. arxila.io/x/cmd/x) need
     # no page of their own: the go command also looks up every parent path and
     # finds the module's page.
-    for path, repo in go_modules.items():
+    for path, value in go_modules.items():
+        repo, subdir = go_module(value)
+        source = f"https://github.com/{ORG}/{repo}" + (f"/tree/main/{subdir}" if subdir else "")
         page = out / path / "index.html"
         page.parent.mkdir(parents=True, exist_ok=True)
         page.write_text(
             render(
                 "go.html",
                 module=html.escape(f"{DOMAIN}/{path}"),
-                meta=go_import_meta(path, repo),
-                repo_url=html.escape(f"https://github.com/{ORG}/{repo}", quote=True),
+                meta=go_import_meta(path, repo, subdir),
+                repo_url=html.escape(source, quote=True),
                 doc_url=html.escape(f"https://pkg.go.dev/{DOMAIN}/{path}", quote=True),
             ),
             encoding="utf-8",

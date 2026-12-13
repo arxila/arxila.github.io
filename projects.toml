@@ -54,7 +54,10 @@ see_also = [
 
 # Go vanity import paths served from arxila.io.
 # Key: path under arxila.io (module "arxila.io/<key>").
-# Value: repository of the "arxila" organization that holds the module.
+# Value: repository of the "arxila" organization that holds the module; or, for a
+# module in a folder of the repository, a table with "repo" and "subdir" (the
+# folder; the module's tags are then "<subdir>/vX.Y.Z"; needs Go 1.25 or later).
 
 [go]
 aiplam = "aiplam"
+site-theme = { repo = "arxila-org", subdir = "sites/site-theme" }   # the Hugo theme of the projects' sites

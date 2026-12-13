@@ -13,7 +13,9 @@ until it is.
 The `see_also` list (`owner/repo` entries) adds projects by the same author from outside the organization,
 shown in a separate section at the end of the page. The `archived` section is shown collapsed.
 
-Go modules are declared in the `[go]` table of the same file.
+Go modules are declared in the `[go]` table of the same file: each path under `arxila.io` with the
+repository that holds the module, or, for a module in a folder of a repository, its repository and folder
+(`{ repo = "arxila-org", subdir = "sites/site-theme" }`, which Go 1.25 and later read).
 
 ## How it is published
 
